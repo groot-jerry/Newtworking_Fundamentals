@@ -117,7 +117,7 @@ MA5683T(config-if-gpon-0/0)#
 **2. Register the ONU using its PON Serial Number**
 
 ```bash
-ont confirm "PON_SERIAL_NUMBER" all mac-auth oam ont-lineprofile-id 10 ont-srvprofile-id 10
+ont confirm "PON_SERIAL_NUMBER" all sn-auth omci ont-lineprofile-id 10 ont-srvprofile-id 10
 ```
 
 Replace `PON_SERIAL_NUMBER` with the actual PON Serial Number obtained from the ONU autofind list.
@@ -149,13 +149,13 @@ The command differs depending on whether you are configuring a GPON or EPON ONU.
 ### Option A: Assign VLAN to GPON ONU
 
 ```bash
-service-port vlan VLAN_ID gpon 0/0/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
+service-port vlan VLAN_ID gpon Frame_ID/Slot_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
 ### Option B: Assign VLAN to EPON ONU
 
 ```bash
-service-port vlan VLAN_ID epon 0/0/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
+service-port vlan VLAN_ID epon Frame_ID/Slot_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
 ### Command Parameters
@@ -232,7 +232,7 @@ After completing ONU registration and VLAN assignment, verify the configuration.
 **1. Check ONU information**
 
 ```bash
-display ont info 0 0 PON_ID all
+display ont info PON_ID all
 ```
 
 **2. Check service-port configuration**
