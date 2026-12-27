@@ -1,308 +1,265 @@
-# Huawei MA5683T OLT – ONU Registration & VLAN Assignment
+# Huawei MA5683T OLT – ONU Registration, VLAN Assignment & Removal
 
-This guide explains how to discover a newly connected ONU, register it on a Huawei MA5683T OLT, and assign a customer VLAN using CLI commands through Telnet via MikroTik.
+A practical ISP NOC documentation guide for Huawei MA5683T OLT covering ONU discovery, GPON/EPON registration, VLAN assignment, service-port management, verification, and ONU deletion using CLI.
 
-This documentation covers both **GPON and EPON** ONU registration and VLAN configuration.
+## Table of Contents
 
-## Requirements
+- [Requirements](#-requirements)
+- [1. Login to OLT](#1-login-to-olt)
+- [2. Discover New ONU](#2-discover-new-onu)
+- [3. ONU Registration](#3-onu-registration)
+  - [GPON Registration](#option-a-gpon-onu-registration)
+  - [EPON Registration](#option-b-epon-onu-registration)
+- [4. VLAN Assignment](#4-vlan-assignment)
+- [5. Verify Configuration](#5-verify-configuration)
+- [6. ONU Removal & Deletion](#6-onu-removal--deletion)
+- [7. Troubleshooting](#7-troubleshooting)
+- [8. Quick Command Reference](#8-quick-command-reference)
+
+## 📋 Requirements
 
 - Huawei MA5683T OLT
-- MikroTik router with Telnet connectivity to the OLT
-- PON Serial Number of the desired ONU
+- MikroTik router with Telnet connectivity to OLT
+- Authorized OLT login credentials
+- ONU Serial Number (SN)
 - Required VLAN ID
 - PON ID
-- Appropriate OLT login credentials
+- ONT Line Profile and Service Profile IDs
 
----
+## 1. Login to OLT
 
-## Step 1: Login to the OLT
+Connect to the Huawei OLT through MikroTik using an authorized management connection.
 
-Connect to the Huawei MA5683T OLT via Telnet through MikroTik.
-
-Enter your OLT login credentials:
-
-```text
-Username: root
-Password: <OLT_PASSWORD>
-```
-
-After successful login, the CLI will display:
-
-```text
-MA5683T>
-```
-
-**Security Note:** Never publish actual OLT passwords, management IP addresses, or other sensitive network credentials in a public GitHub repository.
-
-## Step 2: Enter Configuration Mode and Discover the ONU
-
-Execute the following commands one by one.
-
-**1. Enter privileged mode**
+Enter configuration mode:
 
 ```bash
 enable
-```
-
-CLI prompt:
-
-```text
-MA5683T#
-```
-
-**2. Enter configuration mode**
-
-```bash
 config
 ```
 
-CLI prompt:
+## 2. Discover New ONU
 
-```text
-MA5683T(config)#
-```
-
-**3. Discover newly connected ONUs**
+Find newly connected ONUs:
 
 ```bash
 display ont autofind all
 ```
 
-This command displays the list of newly detected ONUs connected to the OLT.
+Collect the following information:
 
-Find your desired ONU from the list and note its **PON Serial Number (SN)**.
+- ONU Serial Number (SN)
+- Frame/Slot/PON (F/S/P)
+- ONU Vendor
+- ONU Model
 
-You will need this serial number to register the ONU.
+## 3. ONU Registration
 
-## Step 3: Register the ONU
+Registration depends on the ONU technology.
 
-The registration procedure depends on the ONU technology: EPON or GPON.
+### Option A: GPON ONU Registration
 
-### Option A: EPON ONU Registration
+Enter GPON interface mode:
 
-**1. Enter EPON interface mode**
+```bash
+interface gpon 0/1
+```
+
+Register the ONU:
+
+```bash
+ont confirm 3 sn-auth 48575443EE6035F4 omci ont-lineprofile-id 10 ont-srvprofile-id 10
+```
+
+Replace the example SN and profile IDs with your actual values and confirm the command syntax supported by your OLT software.
+
+### Option B: EPON ONU Registration
+
+Enter EPON interface mode:
 
 ```bash
 interface epon 0/0
 ```
 
-CLI prompt:
-
-```text
-MA5683T(config-if-epon-0/0)#
-```
-
-**2. Register the ONU using its PON Serial Number**
+Register the ONU:
 
 ```bash
 ont confirm "PON_SERIAL_NUMBER" all mac-auth oam ont-lineprofile-id 20 ont-srvprofile-id 20
 ```
 
-Replace `PON_SERIAL_NUMBER` with the actual PON Serial Number obtained from the ONU autofind list.
+**Note:** Record the ONT ID assigned after successful registration.
 
-### Option B: GPON ONU Registration
+## 4. VLAN Assignment
 
-**1. Enter GPON interface mode**
+### GPON VLAN Assignment
 
-```bash
-interface gpon 0/0
-```
-
-CLI prompt:
-
-```text
-MA5683T(config-if-gpon-0/0)#
-```
-
-**2. Register the ONU using its PON Serial Number**
+General command:
 
 ```bash
-ont confirm "PON_SERIAL_NUMBER" all sn-auth omci ont-lineprofile-id 10 ont-srvprofile-id 10
+service-port vlan VLAN_ID gpon FRAME_ID/SLOT_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
-Replace `PON_SERIAL_NUMBER` with the actual PON Serial Number obtained from the ONU autofind list.
-
-**3. Note the assigned ONT ID**
-
-After successful registration, the OLT will assign an ONT ID to the newly registered ONU.
-
-Note down the assigned **ONT ID**, as it will be required when configuring the VLAN.
-
-**4. Exit interface configuration mode**
+Example:
 
 ```bash
-quit
+service-port vlan 1740 gpon 0/1/3 ont 2 eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
-You should now return to:
+### EPON VLAN Assignment
 
-```text
-MA5683T(config)#
-```
-
-## Step 4: Assign VLAN to the ONU
-
-After registering the ONU, assign the required VLAN using the service-port command.
-
-The command differs depending on whether you are configuring a GPON or EPON ONU.
-
-### Option A: Assign VLAN to GPON ONU
+General command:
 
 ```bash
-service-port vlan VLAN_ID gpon Frame_ID/Slot_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
+service-port vlan VLAN_ID epon FRAME_ID/SLOT_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
-### Option B: Assign VLAN to EPON ONU
-
-```bash
-service-port vlan VLAN_ID epon Frame_ID/Slot_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
-```
-
-### Command Parameters
-
-| Parameter | Description |
-|---|---|
-| `VLAN_ID` | Required customer/service VLAN ID |
-| `0` | Frame ID |
-| `0` | Slot ID |
-| `PON_ID` | PON port ID |
-| `ONT_ID` | ONT ID assigned during registration |
-| `eth 1-4` | ONU Ethernet ports 1 to 4 |
-
-### Understanding the PON Interface
-
-The interface format is:
-
-```text
-FRAME_ID/SLOT_ID/PON_ID
-```
-
-For example:
-
-```text
-0/0/3
-```
-
-This represents:
-
-- Frame ID: `0`
-- Slot ID: `0`
-- PON ID: `3`
-
-**Important:** The last number represents the PON ID. Replace it with the actual PON port number where the ONU is connected.
-
-### Example: GPON VLAN Assignment
-
-Suppose:
-
-- VLAN ID: `1740`
-- Frame ID: `0`
-- Slot ID: `0`
-- PON ID: `3`
-- ONT ID: `15`
-
-The command will be:
-
-```bash
-service-port vlan 1740 gpon 0/0/3 ont 15 eth 1-4 multi-service user-vlan untagged tag-transform default
-```
-
-### Example: EPON VLAN Assignment
-
-Suppose:
-
-- VLAN ID: `1740`
-- Frame ID: `0`
-- Slot ID: `0`
-- PON ID: `7`
-- ONT ID: `15`
-
-The command will be:
+Example:
 
 ```bash
 service-port vlan 1740 epon 0/0/7 ont 15 eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
 
-**Important:** Always use the correct Frame ID, Slot ID, PON ID, ONT ID, and VLAN ID according to your OLT configuration.
+**Important:** VLAN handling, Ethernet port range, and tag transformation must match your network configuration.
 
-## Step 5: Verify the Configuration
+## 5. Verify Configuration
 
-After completing ONU registration and VLAN assignment, verify the configuration.
-
-**1. Check ONU information**
+Check registered ONUs:
 
 ```bash
-display ont info PON_ID all
+display ont info 3 all
 ```
 
-**2. Check service-port configuration**
+Check a specific ONU:
+
+```bash
+display ont info 3 2
+```
+
+Check ONU Service-Port:
+
+```bash
+display service-port port 0/1/3 ont 2
+```
+
+Check all Service-Ports:
 
 ```bash
 display service-port all
 ```
 
-Verify the following:
+## 6. ONU Removal & Deletion
 
-- ONU registration status
-- Correct ONT ID
-- Correct PON interface
-- Correct VLAN ID
-- Correct service-port configuration
+Before deleting an ONU, remove its associated Service-Port configuration.
 
-*Note: Verification command syntax may vary depending on the OLT software version and configuration.*
+### Step 1: Identify ONU Service-Port
 
----
-
-## Complete Workflow
-
-```text
-          Login to Huawei OLT
-                   |
-                   v
-          Enter Enable Mode
-                   |
-                   v
-          Enter Config Mode
-                   |
-                   v
-          Discover New ONU
-                   |
-                   v
-       Collect PON Serial Number
-                   |
-                   v
-          Select EPON or GPON
-                   |
-                   v
-              Register ONU
-                   |
-                   v
-          Note Assigned ONT ID
-                   |
-                   v
-          Identify PON ID
-                   |
-                   v
-           Assign Customer VLAN
-                   |
-                   v
-         Verify ONU & VLAN
-                   |
-                   v
-                DONE!
+```bash
+display service-port port 0/1/3 ont 69
 ```
 
-## Important Notes
+Example:
 
-1. Always select the correct EPON or GPON interface.
-2. Collect the correct PON Serial Number from the ONU autofind list.
-3. Note the ONT ID assigned after successful registration.
-4. Identify the correct PON ID where the ONU is physically connected.
-5. Verify the VLAN ID before creating the service-port.
-6. Ensure the correct Frame ID, Slot ID, and PON ID are used.
-7. Use the appropriate ONT line profile and service profile for your network.
-8. Verify the ONU registration and service-port configuration after completing the operation.
-9. Never expose actual network credentials in public documentation.
+| Parameter | Value |
+|---|---|
+| Frame/Slot/PON | 0/1/3 |
+| ONT ID | 69 |
+| Service-Port Index | 857 |
+| VLAN ID | 2445 |
+| Status | Up |
+
+### Step 2: Remove Service-Port
+
+```bash
+undo service-port 857
+```
+
+Use the actual Service-Port index returned by your OLT.
+
+### Step 3: Verify Service-Port Removal
+
+```bash
+display service-port port 0/1/3 ont 69
+```
+
+### Step 4: Delete ONU Registration
+
+Enter GPON interface mode:
+
+```bash
+interface gpon 0/1
+```
+
+Check registered ONUs:
+
+```bash
+display ont info 3 all
+```
+
+Delete the target ONU:
+
+```bash
+ont delete 3 69
+```
+
+### Step 5: Verify ONU Deletion
+
+```bash
+display ont info 3 all
+```
+
+**Important:** Remove all relevant service-port entries associated with the target ONU before deleting it. Confirm the subscriber and ONU identity before proceeding.
+
+## 7. Troubleshooting
+
+### Error: End-to-end service flow exists
+
+Example:
+
+```text
+Failure: This operation cannot be performed because the end-to-end service flow exists.
+```
+
+**Solution:**
+
+First, identify the associated Service-Port:
+
+```bash
+display service-port port 0/1/3 ont 69
+```
+
+Remove the relevant Service-Port:
+
+```bash
+undo service-port 857
+```
+
+Then retry ONU deletion:
+
+```bash
+interface gpon 0/1
+ont delete 3 69
+```
+
+### Other common checks
+
+- Verify the correct F/S/P.
+- Verify the ONU ID.
+- Check the ONU registration status.
+- Verify the VLAN ID.
+- Check the Service-Port mapping.
+- Confirm the ONU technology (GPON/EPON).
+
+## 8. Quick Command Reference
+
+| Operation | Command |
+|---|---|
+| Discover ONU | `display ont autofind all` |
+| Enter GPON interface | `interface gpon 0/1` |
+| Check ONU list | `display ont info 3 all` |
+| Check specific ONU | `display ont info 3 69` |
+| Check Service-Port | `display service-port port 0/1/3 ont 69` |
+| Check all Service-Ports | `display service-port all` |
+| Remove Service-Port | `undo service-port 857` |
+| Delete ONU | `ont delete 3 69` |
 
 ---
 
@@ -311,9 +268,24 @@ Verify the following:
 | Item | Details |
 |---|---|
 | Device | Huawei MA5683T |
-| Access Method | Telnet via MikroTik |
-| Configuration | CLI |
-| Operation | ONU Registration & VLAN Assignment |
+| Access Method | CLI / Telnet via MikroTik |
+| Configuration | ONU Registration & VLAN Assignment |
 | Technologies | GPON / EPON |
+| Documentation | ISP NOC Technical Notes |
 
-**Purpose:** Practical ISP NOC documentation for Huawei MA5683T OLT ONU registration and customer VLAN configuration.
+## Security Notes
+
+- Never publish OLT passwords or management IP addresses.
+- Use authorized OLT accounts.
+- Verify the subscriber before deleting an ONU.
+- Prefer secure management access over unencrypted Telnet where supported.
+- Always verify configuration changes after execution.
+
+---
+
+**Author:** Engr. Junaed Hossain Jibon (Network Engineer_NOC at BAS Network)
+
+
+**Purpose:** Practical ISP NOC Engineering Documentation.
+
+**Disclaimer:** Commands are examples. Syntax and supported features may vary depending on Huawei OLT software version and configuration.
