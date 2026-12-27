@@ -34,6 +34,8 @@ Enter configuration mode:
 
 ```bash
 enable
+```
+```bash
 config
 ```
 
@@ -60,14 +62,20 @@ Registration depends on the ONU technology.
 
 Enter GPON interface mode:
 
+interface gpon Frame_ID/Slot_ID
+
+Example:
 ```bash
 interface gpon 0/1
 ```
 
 Register the ONU:
 
+ont confirm PON_ID sn-auth omci ont-lineprofile-id 10 ont-srvprofile-id 10
+
+Example:
 ```bash
-ont confirm 3 sn-auth 48575443EE6035F4 omci ont-lineprofile-id 10 ont-srvprofile-id 10
+ont confirm 3 sn-auth omci ont-lineprofile-id 10 ont-srvprofile-id 10
 ```
 
 Replace the example SN and profile IDs with your actual values and confirm the command syntax supported by your OLT software.
@@ -76,16 +84,21 @@ Replace the example SN and profile IDs with your actual values and confirm the c
 
 Enter EPON interface mode:
 
+interface epon Frame_ID/Slot_ID
+
+Example:
 ```bash
 interface epon 0/0
 ```
 
 Register the ONU:
 
-```bash
 ont confirm "PON_SERIAL_NUMBER" all mac-auth oam ont-lineprofile-id 20 ont-srvprofile-id 20
-```
 
+Example:
+```bash
+ont confirm 3 all mac-auth oam ont-lineprofile-id 20 ont-srvprofile-id 20
+```
 **Note:** Record the ONT ID assigned after successful registration.
 
 ## 4. VLAN Assignment
@@ -94,12 +107,9 @@ ont confirm "PON_SERIAL_NUMBER" all mac-auth oam ont-lineprofile-id 20 ont-srvpr
 
 General command:
 
-```bash
 service-port vlan VLAN_ID gpon FRAME_ID/SLOT_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
-```
 
 Example:
-
 ```bash
 service-port vlan 1740 gpon 0/1/3 ont 2 eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
@@ -108,12 +118,9 @@ service-port vlan 1740 gpon 0/1/3 ont 2 eth 1-4 multi-service user-vlan untagged
 
 General command:
 
-```bash
 service-port vlan VLAN_ID epon FRAME_ID/SLOT_ID/PON_ID ont ONT_ID eth 1-4 multi-service user-vlan untagged tag-transform default
-```
 
 Example:
-
 ```bash
 service-port vlan 1740 epon 0/0/7 ont 15 eth 1-4 multi-service user-vlan untagged tag-transform default
 ```
@@ -124,18 +131,27 @@ service-port vlan 1740 epon 0/0/7 ont 15 eth 1-4 multi-service user-vlan untagge
 
 Check registered ONUs:
 
+display ont info PON_ID all
+
+Example:
 ```bash
 display ont info 3 all
 ```
 
 Check a specific ONU:
 
+display ont info PON_ID ONT_ID
+
+Example:
 ```bash
 display ont info 3 2
 ```
 
 Check ONU Service-Port:
 
+display service-port port Frame_ID/Slot_ID/PON_ID ont ONT_ID
+
+Example:
 ```bash
 display service-port port 0/1/3 ont 2
 ```
@@ -152,6 +168,9 @@ Before deleting an ONU, remove its associated Service-Port configuration.
 
 ### Step 1: Identify ONU Service-Port
 
+display service-port port Frame_ID/Slot_ID/PON_ID ont ONT_ID
+
+Example:
 ```bash
 display service-port port 0/1/3 ont 69
 ```
@@ -168,6 +187,9 @@ Example:
 
 ### Step 2: Remove Service-Port
 
+undo service-port PORT_ID
+
+Example:
 ```bash
 undo service-port 857
 ```
@@ -175,6 +197,8 @@ undo service-port 857
 Use the actual Service-Port index returned by your OLT.
 
 ### Step 3: Verify Service-Port Removal
+
+display service-port port Frame_ID/Slot_ID/PON_ID ont ONT_ID
 
 ```bash
 display service-port port 0/1/3 ont 69
@@ -184,24 +208,36 @@ display service-port port 0/1/3 ont 69
 
 Enter GPON interface mode:
 
+interface gpon Frame_ID/Slot_ID
+
+Example:
 ```bash
 interface gpon 0/1
 ```
 
 Check registered ONUs:
 
+display ont info PON_ID all
+
+Exmaple:
 ```bash
 display ont info 3 all
 ```
 
 Delete the target ONU:
 
+ont delete PON_ID ONT_ID
+
+Example:
 ```bash
 ont delete 3 69
 ```
 
 ### Step 5: Verify ONU Deletion
 
+display ont info PON_ID all
+
+Example:
 ```bash
 display ont info 3 all
 ```
